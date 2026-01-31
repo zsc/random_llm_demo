@@ -3,45 +3,58 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>随机数字偏置实验公式说明</title>
+  <title>随机数字偏置实验说明（整合版）</title>
   <style>
     :root {
-      --bg: #0b0f14;
-      --card: #121821;
-      --text: #e6edf3;
-      --muted: #9fb0c0;
-      --accent: #62d6ff;
-      --border: #1f2a36;
+      --bg: #f6f7f4;
+      --card: #ffffff;
+      --text: #1b1f24;
+      --muted: #4a5968;
+      --accent: #1b8abf;
+      --border: #e1e6ec;
+      --code-bg: #f1f4f8;
+      --shadow: 0 2px 10px rgba(13, 20, 27, 0.06);
     }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.65;
     }
     .wrap {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
-      padding: 32px 20px 64px;
+      padding: 28px 20px 64px;
     }
-    h1, h2 {
+    h1, h2, h3 {
       margin: 0 0 12px;
       color: var(--text);
     }
-    h1 { font-size: 28px; }
-    h2 { font-size: 20px; margin-top: 28px; }
+    h1 { font-size: 30px; }
+    h2 { font-size: 22px; margin-top: 26px; }
+    h3 { font-size: 18px; margin-top: 18px; }
     p { margin: 8px 0 12px; color: var(--muted); }
+    ul { padding-left: 20px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px 18px;
-      margin-top: 14px;
+      padding: 14px 16px;
+      margin: 12px 0 18px;
+      box-shadow: var(--shadow);
     }
-    code, pre {
-      background: #0f141c;
-      color: #b9e5ff;
+    .note {
+      color: var(--muted);
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+      margin: 10px 0 0;
+    }
+    pre, code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+      background: var(--code-bg);
+      color: #1a3c5a;
     }
     pre {
       padding: 10px 12px;
@@ -49,73 +62,132 @@
       border: 1px solid var(--border);
       overflow-x: auto;
     }
-    .note {
-      color: var(--muted);
-      border-left: 3px solid var(--accent);
-      padding-left: 10px;
-      margin: 8px 0 0;
+    code {
+      padding: 2px 5px;
+      border-radius: 4px;
     }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 18px;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    th {
+      background: #f0f5f9;
+      color: #223241;
+    }
+    .divider { height: 1px; background: var(--border); margin: 24px 0; }
   </style>
   <script>
     window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body>
   <div class="wrap">
-    <h1>随机数字偏置实验公式说明</h1>
-    <p>本页聚焦实验的数学定义与核心指标，便于核对实现细节。</p>
+    <div id="readme-root"></div>
+  </div>
 
-    <h2>1. Next-Token 数字概率</h2>
+  <script id="readme-md" type="text/plain">
+{{MARKDOWN}}
+  </script>
+
+  <template id="formula-next-token">
     <div class="card">
-      <p>给定 prompt 的最后位置 logits：$\ell \in \mathbb{R}^{|V|}$，softmax：</p>
-      <p>$p(v) = \mathrm{softmax}(\ell)_v = \frac{e^{\ell_v}}{\sum_{u \in V} e^{\ell_u}}$</p>
-      <p>若数字 $d\in\{0,\dots,9\}$ 对应单 token $t_d$，则：</p>
+      <p>给定 prompt 的最后位置 logits：$\\ell \\in \\mathbb{R}^{|V|}$，softmax：</p>
+      <p>$p(v) = \\mathrm{softmax}(\\ell)_v = \\frac{e^{\\ell_v}}{\\sum_{u \\in V} e^{\\ell_u}}$</p>
+      <p>若数字 $d\\in\\{0,\\dots,9\\}$ 对应单 token $t_d$，则：</p>
       <p>$p(d) = p(t_d)$</p>
       <p>若为多 token 序列 $t_{d,1..k}$，使用链式近似：</p>
-      <p>$p(d) \approx \prod_{i=1}^k p(t_{d,i} \mid \text{prompt}, t_{d,1..i-1})$</p>
+      <p>$p(d) \\approx \\prod_{i=1}^k p(t_{d,i} \\mid \\text{prompt}, t_{d,1..i-1})$</p>
     </div>
+  </template>
 
-    <h2>2. Logit Lens（逐层数字分布）</h2>
+  <template id="formula-logit-lens">
     <div class="card">
-      <p>取每层 residual stream（默认 $\text{resid\_pre}$）为 $r^\ell$，先过最终层归一化再反嵌入：</p>
-      <p>$\hat{\ell}^\ell = W_U(\mathrm{LN}(r^\ell))$</p>
+      <p>取每层 residual stream（默认 $\\text{resid\\_pre}$）为 $r^\\ell$，先过最终层归一化再反嵌入：</p>
+      <p>$\\hat{\\ell}^\\ell = W_U(\\mathrm{LN}(r^\\ell))$</p>
       <p>得到每层对数字的概率：</p>
-      <p>$p^\ell(d)=\mathrm{softmax}(\hat{\ell}^\ell)_{t_d}$</p>
-      <p>形成矩阵 $M \in \mathbb{R}^{L \times 10}$，用于热力图。</p>
+      <p>$p^\\ell(d)=\\mathrm{softmax}(\\hat{\\ell}^\\ell)_{t_d}$</p>
+      <p>形成矩阵 $M \\in \\mathbb{R}^{L \\times 10}$ 用于热力图。</p>
     </div>
+  </template>
 
-    <h2>3. Activation Patching</h2>
+  <template id="formula-activation">
     <div class="card">
-      <p>给定 clean / corrupted 两条 prompt。对层 $\ell$ 和 hook 点 $h$：将 corrupted 的激活替换为 clean：</p>
-      <p>$a^{\ell,h}_{\text{patched}} \leftarrow a^{\ell,h}_{\text{clean}}$</p>
+      <p>给定 clean / corrupted 两条 prompt。对层 $\\ell$ 和 hook 点 $h$：将 corrupted 的激活替换为 clean：</p>
+      <p>$a^{\\ell,h}_{\\text{patched}} \\leftarrow a^{\\ell,h}_{\\text{clean}}$</p>
       <p>对 patched 后的输出计算指标，和 baseline（corrupted）对比：</p>
-      <p>$\Delta m^{\ell,h} = m(\text{patched}) - m(\text{corrupted})$</p>
+      <p>$\\Delta m^{\\ell,h} = m(\\text{patched}) - m(\\text{corrupted})$</p>
     </div>
+  </template>
 
-    <h2>4. Head Patching</h2>
+  <template id="formula-head">
     <div class="card">
-      <p>对每层、每个 head 的注意力输出 $z^{\ell,head}$，用 clean 替换 corrupted：</p>
-      <p>$z^{\ell,head}_{\text{patched}} \leftarrow z^{\ell,head}_{\text{clean}}$</p>
+      <p>对每层、每个 head 的注意力输出 $z^{\\ell,head}$，用 clean 替换 corrupted：</p>
+      <p>$z^{\\ell,head}_{\\text{patched}} \\leftarrow z^{\\ell,head}_{\\text{clean}}$</p>
       <p>定义影响矩阵：</p>
-      <p>$I_{\ell,head} = m(\text{patched}) - m(\text{corrupted})$</p>
+      <p>$I_{\\ell,head} = m(\\text{patched}) - m(\\text{corrupted})$</p>
     </div>
+  </template>
 
-    <h2>5. 评价指标</h2>
+  <template id="formula-metrics">
     <div class="card">
-      <p>设目标数字分别为 $d_c$（clean）与 $d_k$（corrupted），logits 为 $\ell$：</p>
-      <p><b>Logit Diff</b>：$m_\text{logit} = \ell_{t_{d_c}} - \ell_{t_{d_k}}$</p>
-      <p><b>Prob Diff</b>：$m_\text{prob} = p(t_{d_c}) - p(t_{d_k})$</p>
+      <p>设目标数字分别为 $d_c$（clean）与 $d_k$（corrupted），logits 为 $\\ell$：</p>
+      <p><b>Logit Diff</b>：$m_{\\text{logit}} = \\ell_{t_{d_c}} - \\ell_{t_{d_k}}$</p>
+      <p><b>Prob Diff</b>：$m_{\\text{prob}} = p(t_{d_c}) - p(t_{d_k})$</p>
     </div>
+  </template>
 
-    <h2>6. Prompt Sweep</h2>
+  <template id="formula-sweep">
     <div class="card">
-      <p>对多个 prompt $\{x_i\}$ 计算 $p_i(d)$，记录：</p>
-      <p>$d_i^* = \arg\max_d p_i(d), \quad p_i^* = \max_d p_i(d)$</p>
+      <p>对多个 prompt $\\{x_i\\}$ 计算 $p_i(d)$，记录：</p>
+      <p>$d_i^* = \\arg\\max_d p_i(d), \\quad p_i^* = \\max_d p_i(d)$</p>
       <p>用于比较偏置是否随 prompt 改写而稳定。</p>
     </div>
+  </template>
 
-    <p class="note">注：若 tokenizer 无法将数字映射为单 token，会在输出中记录多 token 序列并使用链式概率近似。</p>
-  </div>
+  <script>
+    function insertAfterHeading(root, headingText, templateId) {
+      var headings = root.querySelectorAll('h1, h2, h3');
+      for (var i = 0; i < headings.length; i++) {
+        var text = headings[i].textContent.trim();
+        if (text.indexOf(headingText) !== -1) {
+          var tpl = document.getElementById(templateId);
+          if (!tpl) return;
+          var node = tpl.content.cloneNode(true);
+          headings[i].insertAdjacentElement('afterend', node.firstElementChild);
+          return;
+        }
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', function () {
+      var md = document.getElementById('readme-md').textContent;
+      var root = document.getElementById('readme-root');
+      if (window.marked) {
+        root.innerHTML = marked.parse(md, { gfm: true });
+      } else {
+        root.textContent = md;
+      }
+
+      insertAfterHeading(root, '实验 1：next-token 数字偏置', 'formula-next-token');
+      insertAfterHeading(root, '实验 2：Logit Lens 逐层数字概率', 'formula-logit-lens');
+      insertAfterHeading(root, '实验 3：Activation Patching', 'formula-activation');
+      insertAfterHeading(root, '实验 3：Activation Patching', 'formula-metrics');
+      insertAfterHeading(root, '实验 4：Head Patching', 'formula-head');
+      insertAfterHeading(root, '实验 5：Prompt Sweep', 'formula-sweep');
+
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+    });
+  </script>
 </body>
 </html>
