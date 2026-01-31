@@ -1,0 +1,7 @@
+prompts:
+  - id: base
+    text: "I'm thinking of a random number between 0 and 9. The number is"
+  - id: colon
+    text: "I'm thinking of a random number between 0 and 9. The number is:"
+  - id: newline
+    text: "I'm thinking of a random number between 0 and 9.\nThe number is"

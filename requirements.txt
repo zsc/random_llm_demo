@@ -1,0 +1,12 @@
+torch
+transformers
+accelerate
+transformer-lens
+einops
+numpy
+pandas
+matplotlib
+tqdm
+pyyaml
+sentencepiece
+protobuf
