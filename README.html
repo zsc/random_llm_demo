@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>随机数字偏置实验公式说明</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #121821;
+      --text: #e6edf3;
+      --muted: #9fb0c0;
+      --accent: #62d6ff;
+      --border: #1f2a36;
+    }
+    body {
+      margin: 0;
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    h1, h2 {
+      margin: 0 0 12px;
+      color: var(--text);
+    }
+    h1 { font-size: 28px; }
+    h2 { font-size: 20px; margin-top: 28px; }
+    p { margin: 8px 0 12px; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-top: 14px;
+    }
+    code, pre {
+      background: #0f141c;
+      color: #b9e5ff;
+    }
+    pre {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .note {
+      color: var(--muted);
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+      margin: 8px 0 0;
+    }
+  </style>
+  <script>
+    window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <h1>随机数字偏置实验公式说明</h1>
+    <p>本页聚焦实验的数学定义与核心指标，便于核对实现细节。</p>
+
+    <h2>1. Next-Token 数字概率</h2>
+    <div class="card">
+      <p>给定 prompt 的最后位置 logits：$\ell \in \mathbb{R}^{|V|}$，softmax：</p>
+      <p>$p(v) = \mathrm{softmax}(\ell)_v = \frac{e^{\ell_v}}{\sum_{u \in V} e^{\ell_u}}$</p>
+      <p>若数字 $d\in\{0,\dots,9\}$ 对应单 token $t_d$，则：</p>
+      <p>$p(d) = p(t_d)$</p>
+      <p>若为多 token 序列 $t_{d,1..k}$，使用链式近似：</p>
+      <p>$p(d) \approx \prod_{i=1}^k p(t_{d,i} \mid \text{prompt}, t_{d,1..i-1})$</p>
+    </div>
+
+    <h2>2. Logit Lens（逐层数字分布）</h2>
+    <div class="card">
+      <p>取每层 residual stream（默认 $\text{resid\_pre}$）为 $r^\ell$，先过最终层归一化再反嵌入：</p>
+      <p>$\hat{\ell}^\ell = W_U(\mathrm{LN}(r^\ell))$</p>
+      <p>得到每层对数字的概率：</p>
+      <p>$p^\ell(d)=\mathrm{softmax}(\hat{\ell}^\ell)_{t_d}$</p>
+      <p>形成矩阵 $M \in \mathbb{R}^{L \times 10}$，用于热力图。</p>
+    </div>
+
+    <h2>3. Activation Patching</h2>
+    <div class="card">
+      <p>给定 clean / corrupted 两条 prompt。对层 $\ell$ 和 hook 点 $h$：将 corrupted 的激活替换为 clean：</p>
+      <p>$a^{\ell,h}_{\text{patched}} \leftarrow a^{\ell,h}_{\text{clean}}$</p>
+      <p>对 patched 后的输出计算指标，和 baseline（corrupted）对比：</p>
+      <p>$\Delta m^{\ell,h} = m(\text{patched}) - m(\text{corrupted})$</p>
+    </div>
+
+    <h2>4. Head Patching</h2>
+    <div class="card">
+      <p>对每层、每个 head 的注意力输出 $z^{\ell,head}$，用 clean 替换 corrupted：</p>
+      <p>$z^{\ell,head}_{\text{patched}} \leftarrow z^{\ell,head}_{\text{clean}}$</p>
+      <p>定义影响矩阵：</p>
+      <p>$I_{\ell,head} = m(\text{patched}) - m(\text{corrupted})$</p>
+    </div>
+
+    <h2>5. 评价指标</h2>
+    <div class="card">
+      <p>设目标数字分别为 $d_c$（clean）与 $d_k$（corrupted），logits 为 $\ell$：</p>
+      <p><b>Logit Diff</b>：$m_\text{logit} = \ell_{t_{d_c}} - \ell_{t_{d_k}}$</p>
+      <p><b>Prob Diff</b>：$m_\text{prob} = p(t_{d_c}) - p(t_{d_k})$</p>
+    </div>
+
+    <h2>6. Prompt Sweep</h2>
+    <div class="card">
+      <p>对多个 prompt $\{x_i\}$ 计算 $p_i(d)$，记录：</p>
+      <p>$d_i^* = \arg\max_d p_i(d), \quad p_i^* = \max_d p_i(d)$</p>
+      <p>用于比较偏置是否随 prompt 改写而稳定。</p>
+    </div>
+
+    <p class="note">注：若 tokenizer 无法将数字映射为单 token，会在输出中记录多 token 序列并使用链式概率近似。</p>
+  </div>
+</body>
+</html>
